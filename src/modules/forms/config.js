@@ -410,12 +410,17 @@ export const fieldFilters = {
   },
 };
 
+// Format documented by Zoho CRM’s Insert Records API. The email field rule
+// separately enforces the 100-character Lead Email limit.
+const ZOHO_EMAIL_LOCAL_PART = /^[+\p{L}\p{M}\p{N}_-][\p{L}\p{M}\p{N}!#$%&'*+\/=?^_`{|}~.-]*$/u;
+const ZOHO_EMAIL_DOMAIN = /^(?=.{4,256}$)(?:[\p{L}\p{M}\p{N}](?:[\p{L}\p{M}\p{N}_-]*[\p{L}\p{M}\p{N}])?\.)+[\p{L}\p{M}]{2,22}$/u;
+
 export const fieldValidators = {
   email(value) {
-    if (/[<>]/.test(value)) return false;
-    // Domain must be dot-separated labels with no leading, trailing or
-    // consecutive dots: Zoho rejects "x@y.com.". The local part may contain dots.
-    return /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(String(value).trim());
+    const parts = String(value).trim().split('@');
+    return parts.length === 2 &&
+      ZOHO_EMAIL_LOCAL_PART.test(parts[0]) &&
+      ZOHO_EMAIL_DOMAIN.test(parts[1]);
   },
   phone(value) {
     const clean = String(value || '').trim();
